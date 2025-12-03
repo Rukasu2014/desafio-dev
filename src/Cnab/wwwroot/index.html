@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CNAB - Importador de Transações Financeiras</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            color: white;
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px 0;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input[type="file"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="file"]:focus,
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .stores-list {
+            margin-top: 30px;
+        }
+
+        .stores-list h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .store-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+            border-left: 4px solid #667eea;
+        }
+
+        .store-item:hover {
+            background: #e9ecef;
+        }
+
+        .store-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .store-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .store-balance {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .store-info {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .transactions {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        .transactions.show {
+            display: block;
+        }
+
+        .transaction-item {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            padding: 10px;
+            background: white;
+            margin-bottom: 8px;
+            border-radius: 3px;
+            font-size: 0.85em;
+        }
+
+        .transaction-label {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: ''; }
+            40% { content: '.'; }
+            60% { content: '..'; }
+            80%, 100% { content: '...'; }
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .transaction-item {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 CNAB - Importador de Transações</h1>
+            <p>Importe e visualize suas transações financeiras de forma simples e segura</p>
+        </header>
+
+        <div class="content">
+            <!-- Upload Card -->
+            <div class="card">
+                <h2>📁 Importar Arquivo CNAB</h2>
+                <form id="uploadForm">
+                    <div class="form-group">
+                        <label for="fileInput">Selecione o arquivo CNAB:</label>
+                        <input type="file" id="fileInput" name="file" accept=".txt,.cnab" required>
+                    </div>
+                    <button type="submit" id="uploadBtn">Importar Arquivo</button>
+                    <div id="uploadStatus" class="status"></div>
+                </form>
+            </div>
+
+            <!-- Stores Card -->
+            <div class="card">
+                <h2>🏪 Lojas e Saldos</h2>
+                <div id="storesList" class="stores-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        // Upload form handler
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const fileInput = document.getElementById('fileInput');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const statusDiv = document.getElementById('uploadStatus');
+
+            if (!fileInput.files.length) {
+                showStatus('Por favor, selecione um arquivo', 'error', statusDiv);
+                return;
+            }
+
+            uploadBtn.disabled = true;
+            statusDiv.textContent = 'Importando...';
+            statusDiv.classList.remove('success', 'error');
+            statusDiv.style.display = 'block';
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch(`${API_BASE}/cnab/import`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showStatus(`✓ ${result.message}`, 'success', statusDiv);
+                    fileInput.value = '';
+                    loadStores();
+                } else {
+                    showStatus(`✗ ${result.message || 'Erro ao importar arquivo'}`, 'error', statusDiv);
+                }
+            } catch (error) {
+                showStatus(`✗ Erro: ${error.message}`, 'error', statusDiv);
+            } finally {
+                uploadBtn.disabled = false;
+            }
+        });
+
+        // Load and display stores
+        async function loadStores() {
+            const storesListDiv = document.getElementById('storesList');
+            storesListDiv.innerHTML = '<div class="loading">Carregando</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/stores`);
+                const data = await response.json();
+
+                if (!data.stores || data.stores.length === 0) {
+                    storesListDiv.innerHTML = '<p>Nenhuma loja importada ainda</p>';
+                    return;
+                }
+
+                storesListDiv.innerHTML = '';
+                data.stores.forEach(store => {
+                    const storeDiv = document.createElement('div');
+                    storeDiv.className = 'store-item';
+                    storeDiv.innerHTML = `
+                        <div class="store-header">
+                            <div class="store-name">${escapeHtml(store.name)}</div>
+                            <div class="store-balance">${formatCurrency(store.balance)}</div>
+                        </div>
+                        <div class="store-info">
+                            Proprietário: ${escapeHtml(store.ownerName)} |
+                            Transações: ${store.transactionCount}
+                        </div>
+                        <div class="transactions" id="transactions-${store.id}"></div>
+                    `;
+
+                    storeDiv.addEventListener('click', () => toggleTransactions(store.id));
+                    storesListDiv.appendChild(storeDiv);
+                });
+            } catch (error) {
+                storesListDiv.innerHTML = `<p style="color: red;">Erro ao carregar lojas: ${error.message}</p>`;
+            }
+        }
+
+        // Toggle transactions details
+        async function toggleTransactions(storeId) {
+            const transDiv = document.getElementById(`transactions-${storeId}`);
+
+            if (transDiv.classList.contains('show')) {
+                transDiv.classList.remove('show');
+                return;
+            }
+
+            if (transDiv.innerHTML === '') {
+                transDiv.innerHTML = '<div class="loading">Carregando</div>';
+
+                try {
+                    const response = await fetch(`${API_BASE}/stores/${storeId}`);
+                    const store = await response.json();
+
+                    if (store.transactions && store.transactions.length > 0) {
+                        transDiv.innerHTML = '<h4 style="margin-bottom: 10px;">Transações:</h4>';
+                        store.transactions.forEach(trans => {
+                            const transItem = document.createElement('div');
+                            transItem.className = 'transaction-item';
+                            transItem.innerHTML = `
+                                <div>
+                                    <div class="transaction-label">Tipo</div>
+                                    <div>${escapeHtml(trans.transactionTypeDescription)}</div>
+                                </div>
+                                <div>
+                                    <div class="transaction-label">Data</div>
+                                    <div>${new Date(trans.date).toLocaleDateString('pt-BR')}</div>
+                                </div>
+                                <div>
+                                    <div class="transaction-label">Valor</div>
+                                    <div>${trans.sign}${formatCurrency(trans.amount)}</div>
+                                </div>
+                                <div>
+                                    <div class="transaction-label">CPF</div>
+                                    <div>${escapeHtml(trans.cpf)}</div>
+                                </div>
+                            `;
+                            transDiv.appendChild(transItem);
+                        });
+                    } else {
+                        transDiv.innerHTML = '<p>Nenhuma transação encontrada</p>';
+                    }
+                } catch (error) {
+                    transDiv.innerHTML = `<p style="color: red;">Erro ao carregar transações</p>`;
+                }
+            }
+
+            transDiv.classList.toggle('show');
+        }
+
+        // Helper functions
+        function showStatus(message, type, element) {
+            element.textContent = message;
+            element.className = `status ${type}`;
+            element.style.display = 'block';
+        }
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(value);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Load stores on page load
+        document.addEventListener('DOMContentLoaded', loadStores);
+    </script>
+</body>
+</html>

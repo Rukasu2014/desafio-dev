@@ -1,0 +1,49 @@
+name: cnab-app
+
+services:
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: cnab-postgres
+    environment:
+      POSTGRES_DB: cnab
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cnab-network
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cnab-api
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres-db;Port=5432;Database=cnab;Username=postgres;Password=postgres
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+    ports:
+      - "8000:80"
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src:ro
+    networks:
+      - cnab-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  cnab-network:
+    driver: bridge
