@@ -65,7 +65,7 @@ public class CnabParser
             var year = int.Parse(dateStr.Substring(0, 4));
             var month = int.Parse(dateStr.Substring(4, 2));
             var day = int.Parse(dateStr.Substring(6, 2));
-            var date = new DateTime(year, month, day);
+            var date = new DateTime(year, month, day, 0, 0, 0, DateTimeKind.Utc);
 
             // Parse time (HHmmss format)
             var hour = int.Parse(timeStr.Substring(0, 2));
